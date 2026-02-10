@@ -1,3 +1,6 @@
+/* ====================
+   BASE STYLES
+==================== */
 body {
   background: linear-gradient(135deg, #f5f7fa, #e4e9f0);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -13,16 +16,13 @@ body {
   box-shadow: 0 10px 30px rgba(0,0,0,0.08);
 }
 
-.card h2, .card h3 {
-  font-weight: 600;
-}
-
 label {
   font-weight: 500;
   margin-top: 0.5rem;
 }
 
-input, select {
+input,
+select {
   border-radius: 10px !important;
 }
 
@@ -67,4 +67,57 @@ input, select {
 img {
   border-radius: 12px;
   margin-top: 1rem;
+}
+
+/* ====================
+   DARK MODE
+==================== */
+body.dark {
+  background: linear-gradient(135deg, #0f172a, #020617);
+  color: #e5e7eb;
+}
+
+body.dark .card,
+body.dark .metric-card {
+  background: #020617;
+  color: #e5e7eb;
+}
+
+body.dark .navbar {
+  background: #020617 !important;
+}
+
+body.dark input,
+body.dark select {
+  background: #020617;
+  color: #e5e7eb;
+  border: 1px solid #334155;
+}
+
+body.dark label {
+  color: #cbd5f5;
+}
+
+body.dark .text-muted {
+  color: #94a3b8 !important;
+}
+
+/* ====================
+   ANIMATIONS
+==================== */
+.card {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+}
+
+button {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+button:hover {
+  transform: scale(1.03);
 }

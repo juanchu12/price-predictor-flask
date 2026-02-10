@@ -69,45 +69,84 @@ def save_registry(path, data):
 # Training logic
 # -------------------------------------------------
 def train_model(df):
+    # -----------------------------
+    # Split features / target
+    # -----------------------------
     X = df.iloc[:, :-1]
     y = df.iloc[:, -1]
 
     features = X.columns.tolist()
-    namespace = dataset_namespace(features)
 
+    # -----------------------------
+    # Dataset namespace
+    # -----------------------------
+    namespace = dataset_namespace(features)
     dataset_dir = os.path.join(MODELS_DIR, namespace)
     os.makedirs(dataset_dir, exist_ok=True)
 
+    # -----------------------------
+    # Train / test split
+    # -----------------------------
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42
     )
 
+    # -----------------------------
+    # Train model
+    # -----------------------------
     model = RandomForestRegressor(
         n_estimators=200,
         random_state=42
     )
     model.fit(X_train, y_train)
 
+    # -----------------------------
+    # Predictions
+    # -----------------------------
     y_pred = model.predict(X_test)
 
+    # -----------------------------
+    # Metrics
+    # -----------------------------
     metrics = {
         "r2": round(model.score(X_test, y_test), 4),
         "mae": round(mean_absolute_error(y_test, y_pred), 2),
         "rmse": round(mean_squared_error(y_test, y_pred) ** 0.5, 2)
     }
 
+    # -----------------------------
+    # Feature importance
+    # -----------------------------
+    feature_importance = dict(
+        zip(features, model.feature_importances_)
+    )
+
+    feature_importance = dict(
+        sorted(
+            feature_importance.items(),
+            key=lambda x: x[1],
+            reverse=True
+        )
+    )
+
+    # -----------------------------
     # Save model
+    # -----------------------------
     model_path = os.path.join(dataset_dir, "model_latest.pkl")
+
     joblib.dump(
         {
             "model": model,
             "features": features,
-            "metrics": metrics
+            "metrics": metrics,
+            "feature_importance": feature_importance
         },
         model_path
     )
 
+    # -----------------------------
     # Save registry
+    # -----------------------------
     registry = {
         "dataset_namespace": namespace,
         "features": features,
@@ -115,12 +154,12 @@ def train_model(df):
         "last_trained": datetime.utcnow().isoformat()
     }
 
-    save_registry(
-        os.path.join(dataset_dir, "registry.json"),
-        registry
-    )
+    with open(os.path.join(dataset_dir, "registry.json"), "w") as f:
+        json.dump(registry, f, indent=2)
 
+    # -----------------------------
     # Plot
+    # -----------------------------
     plt.figure()
     plt.scatter(y_test, y_pred)
     plt.xlabel("Actual")
@@ -130,7 +169,7 @@ def train_model(df):
     plt.savefig(os.path.join(STATIC_DIR, "plot.png"))
     plt.close()
 
-    return namespace, metrics
+    return namespace, metrics, feature_importance
 
 # -------------------------------------------------
 # Auth routes
@@ -180,12 +219,13 @@ def index():
             flash(msg)
             return redirect(url_for("index"))
 
-        namespace, metrics = train_model(df)
+        namespace, metrics, feature_importance = train_model(df)
 
         return render_template(
             "results.html",
             namespace=namespace,
-            metrics=metrics
+            metrics=metrics,
+            feature_importance=feature_importance
         )
 
     return render_template("index.html")

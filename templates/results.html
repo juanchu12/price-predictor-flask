@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h2 class="mb-4">Training Results</h2>
+<h2 class="mb-4">📊 Training Results</h2>
 
 <div class="row mb-4">
   <div class="col-md-4">
     <div class="metric-card">
       <div class="metric-value">{{ metrics.r2 }}</div>
-      <div class="metric-label">R² Score</div>
+      <div class="metric-label">R²</div>
     </div>
   </div>
   <div class="col-md-4">
@@ -25,8 +25,24 @@
 </div>
 
 <div class="card p-4">
-  <h4>Prediction Performance</h4>
+  <h4>Actual vs Predicted</h4>
   <img src="{{ url_for('static', filename='plot.png') }}" class="img-fluid">
+</div>
+
+<div class="card p-4 mt-4">
+  <h4>Feature Importance</h4>
+{% for f, v in feature_importance.items() %}
+  <div class="mb-2">
+    <strong>{{ f }}</strong>
+    <div class="progress">
+      <div class="progress-bar bg-success"
+           role="progressbar"
+           style="width: {{ (v * 100) | round(1) }}%;">
+        {{ (v * 100) | round(1) }}%
+      </div>
+    </div>
+  </div>
+{% endfor %}
 </div>
 
 {% endblock %}
