@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Make a Prediction</h2>
+
+<form method="POST" class="card p-3">
+  <label>Model</label>
+  <select name="model" class="form-select mb-3">
+    {% for m in models %}
+    <option value="{{ m }}">{{ m }}</option>
+    {% endfor %}
+  </select>
+
+  {% for f in features %}
+    <label>{{ f }}</label>
+    <input type="number" step="any" name="{{ f }}" class="form-control mb-2" required>
+  {% endfor %}
+
+  <button class="btn btn-success">Predict</button>
+</form>
+
+{% if prediction %}
+<hr>
+<h4>Predicted Price: {{ prediction | round(2) }}</h4>
+{% endif %}
+
+{% endblock %}

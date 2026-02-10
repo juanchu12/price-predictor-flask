@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Model Results</h2>
+
+<ul>
+  <li><strong>R²:</strong> {{ metrics.r2 | round(3) }}</li>
+  <li><strong>MAE:</strong> {{ metrics.mae | round(2) }}</li>
+  <li><strong>RMSE:</strong> {{ metrics.rmse | round(2) }}</li>
+</ul>
+
+<p><strong>Model saved as:</strong> {{ model_name }}</p>
+
+<img src="{{ url_for('static', filename='plot.png') }}" class="img-fluid mt-3">
+
+{% endblock %}
