@@ -197,28 +197,35 @@ def predict():
 
     datasets = sorted(os.listdir(MODELS_DIR))
     prediction = None
-    features = []
-    selected_dataset = None
 
+    if not datasets:
+        flash("No models available. Train a dataset first.")
+        return redirect(url_for("index"))
+
+    # -----------------------------
+    # Determine selected dataset
+    # -----------------------------
     if request.method == "POST":
-        selected_dataset = request.form["dataset"]
-        bundle = joblib.load(
-            os.path.join(MODELS_DIR, selected_dataset, "model_latest.pkl")
-        )
+        selected_dataset = request.form.get("dataset")
+    else:
+        selected_dataset = request.args.get("dataset", datasets[0])
 
-        model = bundle["model"]
-        features = bundle["features"]
-        values = [float(request.form[f]) for f in features]
-        prediction = model.predict([values])[0]
+    # Load selected model
+    model_path = os.path.join(MODELS_DIR, selected_dataset, "model_latest.pkl")
+    bundle = joblib.load(model_path)
 
-    if datasets and not selected_dataset:
-        selected_dataset = datasets[0]
+    model = bundle["model"]
+    features = bundle["features"]
 
-    if selected_dataset:
-        bundle = joblib.load(
-            os.path.join(MODELS_DIR, selected_dataset, "model_latest.pkl")
-        )
-        features = bundle["features"]
+    # -----------------------------
+    # Handle prediction
+    # -----------------------------
+    if request.method == "POST" and "predict" in request.form:
+        try:
+            values = [float(request.form[f]) for f in features]
+            prediction = model.predict([values])[0]
+        except Exception:
+            flash("Invalid input values")
 
     return render_template(
         "predict.html",

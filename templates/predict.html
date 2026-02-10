@@ -3,26 +3,34 @@
 
 <h2>Make a Prediction</h2>
 
-<form method="POST" class="card p-3">
-
-  <label>Dataset</label>
-  <select name="dataset" class="form-select mb-3">
+<!-- Dataset selector (auto-submit on change) -->
+<form method="GET" action="/predict" class="card p-3 mb-4">
+  <label>Select Dataset</label>
+  <select name="dataset"
+          class="form-select"
+          onchange="this.form.submit()">
     {% for d in datasets %}
       <option value="{{ d }}" {% if d == selected_dataset %}selected{% endif %}>
         {{ d }}
       </option>
     {% endfor %}
   </select>
+</form>
+
+<!-- Prediction form -->
+<form method="POST" class="card p-3">
+  <input type="hidden" name="dataset" value="{{ selected_dataset }}">
+  <input type="hidden" name="predict" value="1">
 
   {% for f in features %}
     <label>{{ f }}</label>
     <input type="number" step="any" name="{{ f }}" class="form-control mb-2" required>
   {% endfor %}
 
-  <button class="btn btn-success">Predict</button>
+  <button class="btn btn-success mt-2">Predict</button>
 </form>
 
-{% if prediction %}
+{% if prediction is not none %}
 <hr>
 <h4>Predicted Value: {{ prediction | round(2) }}</h4>
 {% endif %}
