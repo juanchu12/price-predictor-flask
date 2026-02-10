@@ -1,9 +1,33 @@
+# -----------------------
+# Python
+# -----------------------
 __pycache__/
 *.pyc
-*.pkl
-static/plot.png
+
+# -----------------------
+# Virtual environments
+# -----------------------
 venv/
 .venv/
+
+# -----------------------
+# Environment variables
+# -----------------------
 .env
+
+# -----------------------
+# ML artifacts (AUTO-GENERATED)
+# -----------------------
+models/**/model_latest.pkl
+models/**/registry.json
+
+# -----------------------
+# Generated plots
+# -----------------------
+static/plot.png
+
+# -----------------------
+# OS files
+# -----------------------
 .DS_Store
 Thumbs.db

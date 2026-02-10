@@ -1,7 +1,12 @@
 import os
-import pandas as pd
-import matplotlib.pyplot as plt
+import json
+import hashlib
 from datetime import datetime
+
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from sklearn.ensemble import RandomForestRegressor
@@ -9,6 +14,9 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 import joblib
 
+# -------------------------------------------------
+# Flask config
+# -------------------------------------------------
 app = Flask(
     __name__,
     template_folder="../templates",
@@ -23,17 +31,29 @@ STATIC_DIR = os.path.join(BASE_DIR, "..", "static")
 os.makedirs(MODELS_DIR, exist_ok=True)
 os.makedirs(STATIC_DIR, exist_ok=True)
 
-# ----------------------
-# Fake users (demo auth)
-# ----------------------
+# -------------------------------------------------
+# Demo users
+# -------------------------------------------------
 USERS = {
     "admin": "admin123",
     "demo": "demo123"
 }
 
-# ----------------------
+# -------------------------------------------------
+# Dataset signature logic (CORE DESIGN)
+# -------------------------------------------------
+def dataset_signature(features):
+    sig = "_".join(features)
+    return hashlib.md5(sig.encode()).hexdigest()[:8]
+
+def dataset_namespace(features, max_features=3):
+    short = "_".join(features[:max_features])
+    sig = dataset_signature(features)
+    return f"{short}__{sig}"
+
+# -------------------------------------------------
 # Utils
-# ----------------------
+# -------------------------------------------------
 def validate_csv(df):
     if df.shape[1] < 2:
         return False, "CSV must contain at least 1 feature and 1 target column"
@@ -41,9 +61,22 @@ def validate_csv(df):
         return False, "CSV contains missing values"
     return True, ""
 
+def save_registry(path, data):
+    with open(path, "w") as f:
+        json.dump(data, f, indent=2)
+
+# -------------------------------------------------
+# Training logic
+# -------------------------------------------------
 def train_model(df):
     X = df.iloc[:, :-1]
     y = df.iloc[:, -1]
+
+    features = X.columns.tolist()
+    namespace = dataset_namespace(features)
+
+    dataset_dir = os.path.join(MODELS_DIR, namespace)
+    os.makedirs(dataset_dir, exist_ok=True)
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42
@@ -58,35 +91,50 @@ def train_model(df):
     y_pred = model.predict(X_test)
 
     metrics = {
-        "r2": model.score(X_test, y_test),
-        "mae": mean_absolute_error(y_test, y_pred),
-        "rmse": mean_squared_error(y_test, y_pred) ** 0.5,
-        "features": X.columns.tolist()
+        "r2": round(model.score(X_test, y_test), 4),
+        "mae": round(mean_absolute_error(y_test, y_pred), 2),
+        "rmse": round(mean_squared_error(y_test, y_pred) ** 0.5, 2)
     }
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    model_path = os.path.join(MODELS_DIR, f"model_{timestamp}.pkl")
-
+    # Save model
+    model_path = os.path.join(dataset_dir, "model_latest.pkl")
     joblib.dump(
-        {"model": model, "metrics": metrics},
+        {
+            "model": model,
+            "features": features,
+            "metrics": metrics
+        },
         model_path
+    )
+
+    # Save registry
+    registry = {
+        "dataset_namespace": namespace,
+        "features": features,
+        "metrics": metrics,
+        "last_trained": datetime.utcnow().isoformat()
+    }
+
+    save_registry(
+        os.path.join(dataset_dir, "registry.json"),
+        registry
     )
 
     # Plot
     plt.figure()
     plt.scatter(y_test, y_pred)
-    plt.xlabel("Actual Price")
-    plt.ylabel("Predicted Price")
+    plt.xlabel("Actual")
+    plt.ylabel("Predicted")
     plt.title("Actual vs Predicted")
     plt.tight_layout()
     plt.savefig(os.path.join(STATIC_DIR, "plot.png"))
     plt.close()
 
-    return metrics, os.path.basename(model_path)
+    return namespace, metrics
 
-# ----------------------
+# -------------------------------------------------
 # Auth routes
-# ----------------------
+# -------------------------------------------------
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -106,9 +154,9 @@ def logout():
     session.pop("user", None)
     return redirect(url_for("login"))
 
-# ----------------------
+# -------------------------------------------------
 # Main routes
-# ----------------------
+# -------------------------------------------------
 @app.route("/", methods=["GET", "POST"])
 def index():
     if "user" not in session:
@@ -132,12 +180,12 @@ def index():
             flash(msg)
             return redirect(url_for("index"))
 
-        metrics, model_name = train_model(df)
+        namespace, metrics = train_model(df)
 
         return render_template(
             "results.html",
-            metrics=metrics,
-            model_name=model_name
+            namespace=namespace,
+            metrics=metrics
         )
 
     return render_template("index.html")
@@ -147,33 +195,38 @@ def predict():
     if "user" not in session:
         return redirect(url_for("login"))
 
-    models = sorted(os.listdir(MODELS_DIR))
+    datasets = sorted(os.listdir(MODELS_DIR))
     prediction = None
     features = []
-
-    if not models:
-        flash("No models available. Train one first.")
-        return redirect(url_for("index"))
+    selected_dataset = None
 
     if request.method == "POST":
-        model_name = request.form["model"]
-        bundle = joblib.load(os.path.join(MODELS_DIR, model_name))
+        selected_dataset = request.form["dataset"]
+        bundle = joblib.load(
+            os.path.join(MODELS_DIR, selected_dataset, "model_latest.pkl")
+        )
 
         model = bundle["model"]
-        features = bundle["metrics"]["features"]
-
+        features = bundle["features"]
         values = [float(request.form[f]) for f in features]
         prediction = model.predict([values])[0]
 
-    bundle = joblib.load(os.path.join(MODELS_DIR, models[-1]))
-    features = bundle["metrics"]["features"]
+    if datasets and not selected_dataset:
+        selected_dataset = datasets[0]
+
+    if selected_dataset:
+        bundle = joblib.load(
+            os.path.join(MODELS_DIR, selected_dataset, "model_latest.pkl")
+        )
+        features = bundle["features"]
 
     return render_template(
         "predict.html",
-        models=models,
+        datasets=datasets,
+        selected_dataset=selected_dataset,
         features=features,
         prediction=prediction
     )
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()

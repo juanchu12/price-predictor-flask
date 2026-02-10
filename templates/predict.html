@@ -4,10 +4,13 @@
 <h2>Make a Prediction</h2>
 
 <form method="POST" class="card p-3">
-  <label>Model</label>
-  <select name="model" class="form-select mb-3">
-    {% for m in models %}
-    <option value="{{ m }}">{{ m }}</option>
+
+  <label>Dataset</label>
+  <select name="dataset" class="form-select mb-3">
+    {% for d in datasets %}
+      <option value="{{ d }}" {% if d == selected_dataset %}selected{% endif %}>
+        {{ d }}
+      </option>
     {% endfor %}
   </select>
 
@@ -21,7 +24,7 @@
 
 {% if prediction %}
 <hr>
-<h4>Predicted Price: {{ prediction | round(2) }}</h4>
+<h4>Predicted Value: {{ prediction | round(2) }}</h4>
 {% endif %}
 
 {% endblock %}
