@@ -1,16 +1,32 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h2>Model Results</h2>
+<h2 class="mb-4">Training Results</h2>
 
-<ul>
-  <li><strong>R²:</strong> {{ metrics.r2 | round(3) }}</li>
-  <li><strong>MAE:</strong> {{ metrics.mae | round(2) }}</li>
-  <li><strong>RMSE:</strong> {{ metrics.rmse | round(2) }}</li>
-</ul>
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="metric-card">
+      <div class="metric-value">{{ metrics.r2 }}</div>
+      <div class="metric-label">R² Score</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="metric-card">
+      <div class="metric-value">{{ metrics.mae }}</div>
+      <div class="metric-label">MAE</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="metric-card">
+      <div class="metric-value">{{ metrics.rmse }}</div>
+      <div class="metric-label">RMSE</div>
+    </div>
+  </div>
+</div>
 
-<p><strong>Model saved as:</strong> {{ model_name }}</p>
-
-<img src="{{ url_for('static', filename='plot.png') }}" class="img-fluid mt-3">
+<div class="card p-4">
+  <h4>Prediction Performance</h4>
+  <img src="{{ url_for('static', filename='plot.png') }}" class="img-fluid">
+</div>
 
 {% endblock %}

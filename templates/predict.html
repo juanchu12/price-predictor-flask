@@ -1,38 +1,43 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h2>Make a Prediction</h2>
+<h2 class="mb-3">Make a Prediction</h2>
 
-<!-- Dataset selector (auto-submit on change) -->
-<form method="GET" action="/predict" class="card p-3 mb-4">
-  <label>Select Dataset</label>
-  <select name="dataset"
-          class="form-select"
-          onchange="this.form.submit()">
-    {% for d in datasets %}
-      <option value="{{ d }}" {% if d == selected_dataset %}selected{% endif %}>
-        {{ d }}
-      </option>
-    {% endfor %}
-  </select>
-</form>
+<!-- Dataset selector -->
+<div class="card p-4 mb-4">
+  <form method="GET" action="/predict">
+    <label class="mb-2">Select Dataset</label>
+    <select name="dataset" class="form-select" onchange="this.form.submit()">
+      {% for d in datasets %}
+        <option value="{{ d }}" {% if d == selected_dataset %}selected{% endif %}>
+          {{ d }}
+        </option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
 
 <!-- Prediction form -->
-<form method="POST" class="card p-3">
-  <input type="hidden" name="dataset" value="{{ selected_dataset }}">
-  <input type="hidden" name="predict" value="1">
+<div class="card p-4">
+  <form method="POST">
+    <input type="hidden" name="dataset" value="{{ selected_dataset }}">
+    <input type="hidden" name="predict" value="1">
 
-  {% for f in features %}
-    <label>{{ f }}</label>
-    <input type="number" step="any" name="{{ f }}" class="form-control mb-2" required>
-  {% endfor %}
+    {% for f in features %}
+      <label>{{ f }}</label>
+      <input type="number" step="any" name="{{ f }}" class="form-control mb-3" required>
+    {% endfor %}
 
-  <button class="btn btn-success mt-2">Predict</button>
-</form>
+    <button class="btn btn-success mt-2">Predict</button>
+  </form>
 
-{% if prediction is not none %}
-<hr>
-<h4>Predicted Value: {{ prediction | round(2) }}</h4>
-{% endif %}
+  {% if prediction is not none %}
+    <hr>
+    <h4 class="mt-3">Predicted Value</h4>
+    <div class="metric-value text-success">
+      {{ prediction | round(2) }}
+    </div>
+  {% endif %}
+</div>
 
 {% endblock %}
