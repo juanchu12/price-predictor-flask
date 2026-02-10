@@ -33,6 +33,13 @@ This mirrors how real ML products handle model isolation and lifecycle managemen
 
 ---
 
+## ⭐ Why This Project Is Different
+
+Unlike typical ML demos that assume a fixed dataset or schema, this application is fully **dataset‑agnostic**.
+Models are isolated per dataset schema, enabling multiple unrelated datasets to coexist safely within the same system.
+
+---
+
 ## 📊 Features
 
 ### 🔹 Machine Learning
